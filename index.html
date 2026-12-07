@@ -55,8 +55,11 @@ a{color:inherit;text-decoration:none}
 @media (hover:none){.cursor{display:none}}
 
 /* ---------- Nav ---------- */
-.nav{position:fixed;inset:0 0 auto;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:18px var(--pad);transition:background .4s,padding .4s,border-color .4s;border-bottom:1px solid transparent}
-.nav.scrolled{background:color-mix(in oklab,var(--ink) 78%,transparent);backdrop-filter:blur(14px) saturate(140%);padding-block:12px;border-color:var(--line)}
+.nav{position:fixed;inset:0 0 auto;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:18px var(--pad);transition:padding .4s,border-color .4s;border-bottom:1px solid transparent}
+/* Fond flouté sur un pseudo-élément : un backdrop-filter sur .nav en ferait le bloc conteneur du menu mobile (position:fixed), qui serait alors rogné à la hauteur de la barre */
+.nav::before{content:"";position:absolute;inset:0;z-index:-1;background:transparent;transition:background .4s,opacity .4s}
+.nav.scrolled::before{background:color-mix(in oklab,var(--ink) 78%,transparent);backdrop-filter:blur(14px) saturate(140%)}
+.nav.scrolled{padding-block:12px;border-color:var(--line)}
 .logo{font-family:var(--display);font-size:26px;letter-spacing:.04em;line-height:1}
 .logo span{color:var(--red)}
 .nav ul{display:flex;gap:28px;list-style:none;font-size:13px;letter-spacing:.12em;text-transform:uppercase}
