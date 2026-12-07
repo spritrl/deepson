@@ -30,3 +30,36 @@ export async function sendBookingMail(data) {
   });
   if (!r.ok) throw new Error(`resend ${r.status} ${await r.text().catch(() => '')}`);
 }
+
+/* Emails rédigés depuis l'admin : envoyés au nom de l'adresse agence
+   (MAIL_FROM). Les réponses reviennent sur cette même adresse (ImprovMX). */
+export const MAIL_ADDRESS = process.env.MAIL_ADDRESS || 'deepson@airsky.agency';
+const MAIL_FROM = process.env.MAIL_FROM || `DEEPSON <${MAIL_ADDRESS}>`;
+
+const textToHtml = text =>
+  `<div style="font-family:Helvetica,Arial,sans-serif;font-size:15px;line-height:1.55;color:#111">${esc(text)
+    .split(/\n{2,}/)
+    .map(p => `<p style="margin:0 0 14px">${p.replace(/\n/g, '<br>')}</p>`)
+    .join('')}</div>`;
+
+export async function sendMail({ to, cc = [], subject, text, headers }) {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) throw new Error('RESEND_API_KEY manquant');
+  const r = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      from: MAIL_FROM,
+      to,
+      ...(cc.length ? { cc } : {}),
+      reply_to: MAIL_ADDRESS,
+      subject,
+      text,
+      html: textToHtml(text),
+      ...(headers ? { headers } : {}),
+    }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(`resend ${r.status} ${j.message || ''}`);
+  return j.id;
+}
