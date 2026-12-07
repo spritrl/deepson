@@ -40,6 +40,8 @@ html{scroll-behavior:smooth;scroll-padding-top:80px}
 body{background:var(--ink);color:var(--bone);font-family:var(--sans);font-weight:400;line-height:1.6;overflow-x:hidden;-webkit-font-smoothing:antialiased}
 img,video{display:block;max-width:100%}
 a{color:inherit;text-decoration:none}
+/* Safari iOS ignore overflow-x:hidden sur body seul : clip sur html+body bloque vraiment le scroll horizontal sans créer de conteneur de défilement */
+@supports (overflow:clip){html,body{overflow-x:clip}}
 ::selection{background:var(--red);color:#fff}
 
 /* Grain + marbre en fond (aucune image nécessaire) */
@@ -313,8 +315,9 @@ body.lb-lock{overflow:hidden}
 
 /* ---------- Formulaire de booking ---------- */
 #booking{background:var(--ink-2)}
-.book{display:grid;grid-template-columns:repeat(2,1fr);gap:22px clamp(28px,5vw,80px)}
+.book{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px clamp(28px,5vw,80px)}
 .book .full{grid-column:1/-1}
+.book>*{min-width:0}
 .field{display:flex;flex-direction:column;gap:10px;min-width:0}
 .field>span,.book legend{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--bone-dim)}
 .field>span i{color:var(--red);font-style:normal}
@@ -322,8 +325,16 @@ body.lb-lock{overflow:hidden}
 .book input:not([type=radio]),.book select{height:54px;line-height:1.2}
 .book select{appearance:none;-webkit-appearance:none;padding-right:44px;cursor:pointer;background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9a49e' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 16px center/16px}
 .book textarea{min-height:140px;resize:vertical}
+/* Champ date : Safari iOS lui impose une largeur intrinsèque (ignore width:100%) et centre la valeur,
+   ce qui faisait déborder le formulaire sur mobile. On neutralise le rendu natif et on aligne sur les autres champs. */
+.book input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:left;position:relative;padding-right:44px;cursor:pointer;
+  background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9a49e' stroke-width='1.8'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='2'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E") no-repeat right 16px center/18px}
+.book input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.2em}
+.book input[type=date]::-webkit-datetime-edit{padding:0}
+.book input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;margin:0;padding:0;opacity:0;cursor:pointer}
+.book input[type=date]:invalid:not(:focus)::-webkit-datetime-edit,.book input[type=date]:invalid:not(:focus)::-webkit-datetime-edit-text,.book input[type=date]:invalid:not(:focus)::-webkit-datetime-edit-day-field,.book input[type=date]:invalid:not(:focus)::-webkit-datetime-edit-month-field,.book input[type=date]:invalid:not(:focus)::-webkit-datetime-edit-year-field{color:var(--bone-dim)}
 .book input:focus,.book select:focus,.book textarea:focus{outline:none;border-color:var(--red)}
-.book fieldset{border:0;display:flex;flex-direction:column;gap:12px}
+.book fieldset{border:0;min-width:0;display:flex;flex-direction:column;gap:12px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips label{cursor:pointer;position:relative}
 .chips input{position:absolute;opacity:0;pointer-events:none}
@@ -816,6 +827,8 @@ const form=document.getElementById('bookForm'),msg=document.getElementById('book
 document.querySelectorAll('[data-type]').forEach(c=>c.addEventListener('click',()=>{
   const r=form.querySelector(`input[name="type"][value="${c.dataset.type}"]`);if(r)r.checked=true;
 }));
+/* Pas de date passée dans le sélecteur */
+form.elements.date.min=new Date().toLocaleDateString('en-CA');
 
 /* CTA flottant : visible dès que la section Bio (« Né sur la Riviera ») arrive à l'écran,
    masqué quand le contact ou le formulaire est visible */
@@ -834,7 +847,7 @@ form.addEventListener('submit',async e=>{
   if(!form.checkValidity()){
     const bad=form.querySelector('input:invalid,select:invalid,textarea:invalid');
     msg.classList.add('err');
-    msg.textContent=bad?.name==='type'?'Choisissez un type d\'événement.':'Merci de compléter les champs obligatoires (*).';
+    msg.textContent=bad?.name==='type'?'Choisissez un type d\'événement.':bad?.name==='date'&&bad.validity.rangeUnderflow?'Choisissez une date à venir.':'Merci de compléter les champs obligatoires (*).';
     bad?.focus();return;
   }
   const data=Object.fromEntries(new FormData(form));
