@@ -839,7 +839,7 @@ const fabUpdate=()=>{
 };
 addEventListener('scroll',fabUpdate,{passive:true});addEventListener('resize',fabUpdate);fabUpdate();
 
-/* Envoi du formulaire (FormSubmit → deepson@airsky.agency), repli sur un email pré-rempli */
+/* Envoi du formulaire via /api/booking (enregistrement + email à deepson@airsky.agency), repli sur un email pré-rempli */
 const BOOK_TO='deepson@airsky.agency';
 form.addEventListener('submit',async e=>{
   e.preventDefault();
@@ -856,15 +856,10 @@ form.addEventListener('submit',async e=>{
   const btn=form.querySelector('[type=submit]');
   btn.disabled=true;msg.textContent='Envoi en cours…';
   const subject=`Proposition de booking · ${data.type} · ${data.date} · ${data.lieu}`;
-  /* Envoi en parallèle : email (FormSubmit) + enregistrement pour le panel admin */
-  const sendMail=fetch(`https://formsubmit.co/ajax/${BOOK_TO}`,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
-      body:JSON.stringify({...data,_subject:subject,_template:'table',_captcha:'false'})})
-    .then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok||j.success===false||j.success==='false')throw new Error(j.message||r.status)});
-  const save=fetch('/api/booking',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+  const send=fetch('/api/booking',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
     .then(r=>{if(!r.ok)throw new Error(r.status)});
   try{
-    const [mail,saved]=await Promise.allSettled([sendMail,save]);
-    if(mail.status==='rejected'&&saved.status==='rejected')throw mail.reason;
+    await send;
     form.reset();
     msg.classList.add('ok');msg.textContent='Merci ! Votre proposition a bien été envoyée. DEEPSON revient vers vous très vite.';
   }catch(err){
