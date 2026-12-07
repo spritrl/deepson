@@ -88,6 +88,11 @@ main{padding:28px var(--pad) 60px;display:flex;flex-direction:column;gap:22px;ma
 .req[data-status="nouvelle"] select{border-color:var(--red)}
 .req[data-status="acceptée"] select{border-color:#3fa36b}
 .req[data-status="refusée"]{opacity:.55}
+.req .actions{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.req .del{border:1px solid var(--line);background:none;border-radius:999px;padding:5px 12px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--bone-dim)}
+.req .del:hover{color:var(--bone);border-color:var(--bone-dim)}
+.req .del.confirm{background:var(--red);border-color:var(--red);color:#fff}
+.req .del:disabled{opacity:.5;cursor:wait}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:6px}
 .notice{padding:14px 16px;border:1px solid var(--red);border-radius:8px;background:color-mix(in oklab,var(--red) 12%,transparent);font-size:14px}
 
@@ -248,7 +253,8 @@ function renderReqs(){
         ${b.telephone?`<br><a href="tel:${esc(b.telephone.replace(/\s/g,''))}">${esc(b.telephone)}</a>`:''}</div>
       <div><span class="tag">${esc(b.type)}</span><br><b>${esc(ev)}</b>${b.horaires?` · ${esc(b.horaires)}`:''}<small>${esc(b.lieu)}</small></div>
       <div><small>Invités</small>${esc(b.invites||'Non précisé')}<small style="margin-top:6px">Budget</small>${esc(b.budget||'À discuter')}</div>
-      <div><select aria-label="Statut">${STATUSES.map(s=>`<option ${s===b.status?'selected':''}>${s}</option>`).join('')}</select></div>
+      <div class="actions"><select aria-label="Statut">${STATUSES.map(s=>`<option ${s===b.status?'selected':''}>${s}</option>`).join('')}</select>
+        <button type="button" class="del">Supprimer</button></div>
       ${b.message?`<details><summary>Message</summary><p>${esc(b.message)}</p></details>`:''}
     </li>`}).join('');
 }
@@ -261,6 +267,23 @@ $('#reqs').addEventListener('change',async e=>{
   const r=await fetch('/api/admin/booking',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,status})});
   if(r.status===401)return show('login');
   if(!r.ok){b.status=prev;alert('Impossible de mettre à jour le statut.')}
+  renderReqs();
+});
+
+/* Suppression (2 clics : « Supprimer » puis « Confirmer ? » dans les 4 s) */
+$('#reqs').addEventListener('click',async e=>{
+  const btn=e.target.closest('.del');if(!btn)return;
+  if(!btn.classList.contains('confirm')){
+    btn.classList.add('confirm');btn.textContent='Confirmer ?';
+    clearTimeout(btn._t);btn._t=setTimeout(()=>{btn.classList.remove('confirm');btn.textContent='Supprimer'},4000);
+    return;
+  }
+  clearTimeout(btn._t);btn.disabled=true;btn.textContent='Suppression…';
+  const id=btn.closest('.req').dataset.id;
+  const r=await fetch('/api/admin/booking',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});
+  if(r.status===401)return show('login');
+  if(!r.ok){alert('Impossible de supprimer la demande.');return renderReqs()}
+  data.bookings=data.bookings.filter(x=>x.id!==id);
   renderReqs();
 });
 
