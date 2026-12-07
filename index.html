@@ -74,10 +74,15 @@ a{color:inherit;text-decoration:none}
 .btn-ghost:hover{background:var(--bone);color:var(--ink)}
 .btn svg{width:16px;height:16px}
 .burger{display:none;background:none;border:0;color:var(--bone);width:40px;height:40px}
+.nav .menu-dl{display:none}
 @media (max-width:900px){
   .nav ul{position:fixed;inset:0;flex-direction:column;justify-content:center;align-items:center;gap:30px;font-size:22px;background:var(--ink);clip-path:circle(0 at calc(100% - 40px) 36px);transition:clip-path .7s var(--ease)}
   .nav.open ul{clip-path:circle(150% at calc(100% - 40px) 36px)}
   .nav .btn-red{display:none}
+  .nav .menu-dl{display:block;margin-top:10px}
+  .nav .menu-dl a{display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border:1px solid var(--line);border-radius:999px;font-size:11px;letter-spacing:.16em;color:var(--bone-dim)}
+  .nav .menu-dl a::after{display:none}
+  .nav .menu-dl a:hover{color:var(--bone);border-color:var(--bone-dim)}
   .burger{display:block;position:relative;z-index:2}
 }
 
@@ -387,6 +392,7 @@ footer a:hover{color:var(--red)}
     <li><a href="#mixes">Mixes</a></li>
     <li><a href="#contact">Contact</a></li>
     <li><a href="#booking">Booking</a></li>
+    <li class="menu-dl"><a href="download/deepson-photos.zip" download>Press kit <span aria-hidden="true">↓</span></a></li>
   </ul>
   <a href="#booking" class="btn btn-red">Booker Deepson</a>
   <button class="burger" id="burger" aria-label="Menu" aria-expanded="false">
