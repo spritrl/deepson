@@ -451,7 +451,7 @@ function renderConv(){
   $('#convMeta').textContent=(t.participants||[]).join(', ')+(b?` · Demande de ${b.nom} (${b.date||''})`:'');
   $('#convMsgs').innerHTML=ms.map(m=>`<article class="msg ${m.dir}">
     <header><span><b>${m.dir==='out'?'DEEPSON':esc(m.fromName||m.from)}</b>${m.dir==='in'?(m.fromName?' &lt;'+esc(m.from)+'&gt;':''):' → '+esc((m.to||[]).join(', '))}${m.cc&&m.cc.length?' · Cc '+esc(m.cc.join(', ')):''}</span><span>${esc(fmtDate(m.at))}</span></header>
-    ${msgBody(m.text||'')}${m.attachments&&m.attachments.length?`<p class="att">📎 ${esc(m.attachments.join(', '))} — à voir dans Gmail</p>`:''}</article>`).join('')||'<p class="empty">Aucun message.</p>';
+    ${msgBody(m.text||'')}${m.attachments&&m.attachments.length?`<p class="att">📎 ${esc(m.attachments.join(', '))} — copie envoyée sur Gmail</p>`:''}</article>`).join('')||'<p class="empty">Aucun message.</p>';
   const lastIn=[...ms].reverse().find(m=>m.dir==='in');
   cf.elements.to.value=lastIn?lastIn.from:(t.participants||[]).join(', ');
   const box=$('#convMsgs');box.scrollTop=box.scrollHeight;

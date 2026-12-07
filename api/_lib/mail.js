@@ -32,9 +32,12 @@ export async function sendBookingMail(data) {
 }
 
 /* Emails rédigés depuis l'admin : envoyés au nom de l'adresse agence
-   (MAIL_FROM). Les réponses reviennent sur cette même adresse (ImprovMX). */
+   (MAIL_FROM). */
 export const MAIL_ADDRESS = process.env.MAIL_ADDRESS || 'deepson@airsky.agency';
 const MAIL_FROM = process.env.MAIL_FROM || `DEEPSON <${MAIL_ADDRESS}>`;
+/* Les réponses partent vers un sous-domaine reçu par Resend (MX → Resend),
+   le domaine principal restant chez ImprovMX → Gmail. */
+export const REPLY_ADDRESS = process.env.REPLY_ADDRESS || 'deepson@reply.airsky.agency';
 
 const textToHtml = text =>
   `<div style="font-family:Helvetica,Arial,sans-serif;font-size:15px;line-height:1.55;color:#111">${esc(text)
@@ -42,7 +45,7 @@ const textToHtml = text =>
     .map(p => `<p style="margin:0 0 14px">${p.replace(/\n/g, '<br>')}</p>`)
     .join('')}</div>`;
 
-export async function sendMail({ to, cc = [], subject, text, headers }) {
+export async function sendMail({ to, cc = [], subject, text, headers, replyTo, attachments }) {
   const key = process.env.RESEND_API_KEY;
   if (!key) throw new Error('RESEND_API_KEY manquant');
   const r = await fetch('https://api.resend.com/emails', {
@@ -52,14 +55,18 @@ export async function sendMail({ to, cc = [], subject, text, headers }) {
       from: MAIL_FROM,
       to,
       ...(cc.length ? { cc } : {}),
-      reply_to: MAIL_ADDRESS,
+      reply_to: replyTo || REPLY_ADDRESS,
       subject,
       text,
       html: textToHtml(text),
       ...(headers ? { headers } : {}),
+      ...(attachments?.length ? { attachments } : {}),
     }),
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(`resend ${r.status} ${j.message || ''}`);
   return j.id;
 }
+
+/* Copie des réponses reçues vers la boîte de l'agence (Gmail) */
+export const NOTIFY_TO = process.env.BOOKING_TO || MAIL_ADDRESS;
